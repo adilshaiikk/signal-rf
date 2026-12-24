@@ -1,14 +1,18 @@
 (() => {
-  const MIN_FREQ = 88.0;
-  const MAX_FREQ = 108.0;
+  const FM_MIN = 88.0;
+  const FM_MAX = 108.0;
 
   const state = {
     freq: 98.4,
+    minFreq: FM_MIN,
+    maxFreq: FM_MAX,
+    band: 'FM',
     mod: 'FM',
     depth: 0.65,
     rate: 4.0,
     noise: 0.12,
     muted: false,
+    audioEnabled: false,
     scanning: false,
     phase: 0,
     lastTime: performance.now(),
@@ -25,6 +29,7 @@
   const wtCtx = wtCanvas.getContext('2d');
 
   const freqDisplay = document.getElementById('freq-display');
+  const freqUnit = document.getElementById('freq-unit');
   const hdrFreq = document.getElementById('hdr-freq');
   const hdrMod = document.getElementById('hdr-mod');
   const hdrSnr = document.getElementById('hdr-snr');
@@ -56,14 +61,24 @@
   }
 
   function setFrequency(f) {
-    state.freq = Math.min(MAX_FREQ, Math.max(MIN_FREQ, Math.round(f * 100) / 100));
-    const formatted = state.freq.toFixed(2).padStart(6, '0');
-    freqDisplay.textContent = formatted;
-    hdrFreq.textContent = `${state.freq.toFixed(2)} MHz`;
-    const deg = ((state.freq - MIN_FREQ) / (MAX_FREQ - MIN_FREQ)) * 270 - 135;
+    state.freq = Math.min(state.maxFreq, Math.max(state.minFreq, Math.round(f * 100) / 100));
+    if (state.freq >= 1000) {
+      const ghz = (state.freq / 1000).toFixed(3);
+      freqDisplay.textContent = ghz;
+      freqUnit.textContent = 'GHz';
+      hdrFreq.textContent = `${ghz} GHz`;
+    } else {
+      const formatted = state.freq.toFixed(2).padStart(6, '0');
+      freqDisplay.textContent = formatted;
+      freqUnit.textContent = 'MHz';
+      hdrFreq.textContent = `${state.freq.toFixed(2)} MHz`;
+    }
+    const span = Math.max(0.01, state.maxFreq - state.minFreq);
+    const deg = ((state.freq - state.minFreq) / span) * 270 - 135;
     dialKnob.style.transform = `rotate(${deg}deg)`;
     const snr = Math.max(4, (42 - state.noise * 45 + Math.sin(state.freq * 1.7) * 3)).toFixed(1);
     hdrSnr.textContent = `${snr} dB`;
+    updateAudioParams();
   }
 
   function setModulation(mode) {
@@ -111,8 +126,21 @@
   document.querySelectorAll('.preset-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const f = parseFloat(btn.dataset.freq);
+      if (btn.dataset.band) {
+        state.band = btn.dataset.band;
+        state.minFreq = parseFloat(btn.dataset.min);
+        state.maxFreq = parseFloat(btn.dataset.max);
+      } else {
+        state.band = 'FM';
+        state.minFreq = FM_MIN;
+        state.maxFreq = FM_MAX;
+      }
+      document.querySelectorAll('.band-btn').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
       setFrequency(f);
-      log(`Tuned to preset ${f.toFixed(2)} MHz`, 'sys');
+      const label = f >= 1000 ? `${(f / 1000).toFixed(2)} GHz` : `${f.toFixed(2)} MHz`;
+      log(`Tuned to ${state.band} preset ${label}`, 'sys');
     });
   });
 
@@ -125,17 +153,101 @@
   document.getElementById('ctrl-depth').addEventListener('input', (e) => {
     state.depth = e.target.value / 100;
     document.getElementById('val-depth').textContent = `${e.target.value}%`;
+    updateAudioParams();
   });
 
   document.getElementById('ctrl-rate').addEventListener('input', (e) => {
     state.rate = parseFloat(e.target.value);
     document.getElementById('val-rate').textContent = `${state.rate.toFixed(1)} Hz`;
+    updateAudioParams();
   });
 
   document.getElementById('ctrl-noise').addEventListener('input', (e) => {
     state.noise = e.target.value / 100;
     document.getElementById('val-noise').textContent = `${e.target.value}%`;
     setFrequency(state.freq);
+  });
+
+  // WebAudio Carrier Tone Synth (muted by default)
+  let audioCtx = null;
+  let carrierOsc = null;
+  let lfoOsc = null;
+  let lfoGain = null;
+  let noiseGain = null;
+  let masterGain = null;
+
+  function initAudio() {
+    if (audioCtx) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    audioCtx = new AudioCtx();
+
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0;
+    masterGain.connect(audioCtx.destination);
+
+    carrierOsc = audioCtx.createOscillator();
+    carrierOsc.type = 'sine';
+    carrierOsc.frequency.value = 440;
+
+    const carrierGain = audioCtx.createGain();
+    carrierGain.gain.value = 0.12;
+    carrierOsc.connect(carrierGain);
+    carrierGain.connect(masterGain);
+
+    lfoOsc = audioCtx.createOscillator();
+    lfoOsc.type = 'sine';
+    lfoOsc.frequency.value = state.rate;
+
+    lfoGain = audioCtx.createGain();
+    lfoGain.gain.value = 40;
+    lfoOsc.connect(lfoGain);
+    lfoGain.connect(carrierOsc.frequency);
+
+    // White noise buffer for noise floor
+    const bufSize = audioCtx.sampleRate * 2;
+    const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    const noiseSrc = audioCtx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+    noiseSrc.loop = true;
+
+    noiseGain = audioCtx.createGain();
+    noiseGain.gain.value = state.noise * 0.12;
+    noiseSrc.connect(noiseGain);
+    noiseGain.connect(masterGain);
+
+    carrierOsc.start();
+    lfoOsc.start();
+    noiseSrc.start();
+  }
+
+  function updateAudioParams() {
+    if (!audioCtx || !masterGain) return;
+    const now = audioCtx.currentTime;
+    const active = state.audioEnabled && !state.muted;
+    masterGain.gain.setTargetAtTime(active ? 0.5 : 0, now, 0.03);
+    const span = Math.max(0.01, state.maxFreq - state.minFreq);
+    const norm = (state.freq - state.minFreq) / span;
+    const pitch = 220 + norm * 660;
+    carrierOsc.frequency.setTargetAtTime(pitch, now, 0.03);
+    lfoOsc.frequency.setTargetAtTime(state.rate, now, 0.03);
+    lfoGain.gain.setTargetAtTime(state.depth * 80, now, 0.03);
+    noiseGain.gain.setTargetAtTime(state.noise * 0.15, now, 0.03);
+  }
+
+  const btnAudio = document.getElementById('btn-audio');
+  btnAudio.addEventListener('click', () => {
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    state.audioEnabled = !state.audioEnabled;
+    btnAudio.classList.toggle('active', state.audioEnabled);
+    btnAudio.textContent = state.audioEnabled ? 'AUDIO: ON' : 'AUDIO: OFF';
+    updateAudioParams();
+    log(state.audioEnabled ? 'Audio carrier synth ENABLED' : 'Audio carrier synth MUTED', 'sys');
   });
 
   // Mute & Scan
@@ -145,6 +257,7 @@
     btnMute.classList.toggle('active', state.muted);
     powerLed.classList.toggle('muted', state.muted);
     powerLed.classList.toggle('active', !state.muted);
+    updateAudioParams();
     log(state.muted ? 'RF output MUTED' : 'RF output ACTIVE', state.muted ? 'warn' : 'sys');
   });
 
@@ -170,7 +283,7 @@
     const cmd = parts[0];
 
     if (cmd === 'help') {
-      log('Commands: tune <MHz>, mod <am|fm|pulse>, scan, mute, clear', 'sys');
+      log('Commands: tune <MHz>, mod <am|fm|pulse>, scan, mute, audio, clear', 'sys');
     } else if (cmd === 'tune' && parts[1]) {
       const f = parseFloat(parts[1]);
       if (isNaN(f)) return log('Invalid frequency', 'err');
@@ -184,6 +297,8 @@
       btnScan.click();
     } else if (cmd === 'mute') {
       btnMute.click();
+    } else if (cmd === 'audio') {
+      btnAudio.click();
     } else if (cmd === 'clear') {
       termOut.innerHTML = '';
     } else {
@@ -214,7 +329,8 @@
 
   function sampleSignal(t) {
     if (state.muted) return (Math.random() - 0.5) * 0.04;
-    const carrierFreq = 12 + (state.freq - MIN_FREQ) * 1.1;
+    const span = Math.max(0.01, state.maxFreq - state.minFreq);
+    const carrierFreq = 12 + ((state.freq - state.minFreq) / span) * 22;
     const modArg = 2 * Math.PI * state.rate * t;
     let val = 0;
 
@@ -239,8 +355,9 @@
     state.phase += dt;
 
     if (state.scanning) {
-      let next = state.freq + dt * 1.8;
-      if (next > MAX_FREQ) next = MIN_FREQ;
+      const span = Math.max(0.01, state.maxFreq - state.minFreq);
+      let next = state.freq + dt * (span * 0.09);
+      if (next > state.maxFreq) next = state.minFreq;
       setFrequency(next);
     }
 
@@ -278,7 +395,8 @@
 
     const bins = 96;
     const barW = w2 / bins;
-    const centerNorm = (state.freq - MIN_FREQ) / (MAX_FREQ - MIN_FREQ);
+    const span = Math.max(0.01, state.maxFreq - state.minFreq);
+    const centerNorm = (state.freq - state.minFreq) / span;
     const spectrumRow = new Array(bins);
 
     for (let i = 0; i < bins; i++) {

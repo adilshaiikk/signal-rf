@@ -158,6 +158,12 @@ body {
   background: var(--amber-dim);
 }
 
+#btn-audio.active {
+  border-color: var(--phosphor);
+  color: var(--phosphor);
+  background: rgba(0, 255, 157, 0.12);
+}
+
 .btn-danger {
   border-color: var(--red);
   color: var(--red);
@@ -349,12 +355,22 @@ canvas {
 }
 
 .tuner-controls,
-.preset-row {
+.preset-row,
+.band-preset-row {
   display: flex;
   gap: 6px;
   width: 100%;
   justify-content: center;
   flex-wrap: wrap;
+}
+
+.band-btn {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.band-btn.active {
+  background: rgba(0, 229, 255, 0.16);
 }
 
 .preset-btn {

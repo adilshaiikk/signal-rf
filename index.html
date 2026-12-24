@@ -33,6 +33,7 @@
         </div>
       </div>
       <div class="top-actions">
+        <button class="btn" id="btn-audio">AUDIO: OFF</button>
         <button class="btn btn-amber" id="btn-scan">AUTO SCAN</button>
         <button class="btn btn-danger" id="btn-mute">RF MUTE</button>
       </div>
@@ -77,7 +78,7 @@
           <div class="tuner-body">
             <div class="freq-readout">
               <span id="freq-display">098.40</span>
-              <span class="unit">MHz</span>
+              <span class="unit" id="freq-unit">MHz</span>
             </div>
             <div class="dial-container">
               <div class="dial-ring" id="tuner-dial" title="Drag or scroll to tune">
@@ -99,6 +100,11 @@
               <button class="preset-btn" data-freq="98.40">98.40</button>
               <button class="preset-btn" data-freq="103.90">103.90</button>
               <button class="preset-btn" data-freq="107.10">107.10</button>
+            </div>
+            <div class="band-preset-row">
+              <button class="preset-btn band-btn" data-band="NOAA" data-freq="162.55" data-min="162.0" data-max="163.0">NOAA 162.55 MHz</button>
+              <button class="preset-btn band-btn" data-band="LORA" data-freq="915.00" data-min="902.0" data-max="928.0">LoRa 915 MHz</button>
+              <button class="preset-btn band-btn" data-band="DEEP_SPACE" data-freq="8400.00" data-min="8300.0" data-max="8500.0">Deep Space 8.4 GHz</button>
             </div>
           </div>
         </section>
