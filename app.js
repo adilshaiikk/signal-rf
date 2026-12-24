@@ -412,10 +412,17 @@
     const Fs = 96; // Sample rate (Hz)
     const N = 192; // FFT length
     const bins = N / 2;
+    const windowSelect = document.getElementById('ctrl-window');
+    const windowType = windowSelect ? windowSelect.value : 'hann';
+    const valWindow = document.getElementById('val-window');
+    if (valWindow) valWindow.textContent = windowType === 'rectangular' ? 'RECT' : 'HANN';
     const samples = new Float64Array(N);
     for (let n = 0; n < N; n++) {
-      const hann = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (N - 1)));
-      samples[n] = sampleSignal(state.phase + n / Fs) * hann;
+      const win =
+        windowType === 'rectangular'
+          ? 1
+          : 0.5 * (1 - Math.cos((2 * Math.PI * n) / (N - 1)));
+      samples[n] = sampleSignal(state.phase + n / Fs) * win;
     }
 
     const barW = w2 / bins;
