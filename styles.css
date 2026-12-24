@@ -159,8 +159,8 @@ body {
 }
 
 #btn-audio.active {
-  border-color: var(--phosphor);
-  color: var(--phosphor);
+  border-color: var(--emerald);
+  color: var(--emerald);
   background: rgba(0, 255, 157, 0.12);
 }
 

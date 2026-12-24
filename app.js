@@ -61,7 +61,7 @@
   }
 
   function setFrequency(f) {
-    state.freq = Math.min(state.maxFreq, Math.max(state.minFreq, Math.round(f * 100) / 100));
+    state.freq = Math.min(state.maxFreq, Math.max(state.minFreq, f));
     if (state.freq >= 1000) {
       const ghz = (state.freq / 1000).toFixed(3);
       freqDisplay.textContent = ghz;
@@ -350,7 +350,7 @@
   }
 
   function render(now) {
-    const dt = (now - state.lastTime) / 1000;
+    const dt = Math.min(0.1, (now - state.lastTime) / 1000);
     state.lastTime = now;
     state.phase += dt;
 
