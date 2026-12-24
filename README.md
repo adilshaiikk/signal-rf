@@ -1,15 +1,21 @@
-# SIGNAL // RF Control Interface
+# SIGNAL — Radio-Frequency Control Interface
 
-An industrial, retro-futuristic Radio-Frequency Control Interface built with vanilla HTML5, CSS3, and Canvas 2D.
+![SIGNAL](https://img.shields.io/badge/SIGNAL-RF%20Control%20System-00f0ff?style=flat-square)
+![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-8b5cf6?style=flat-square)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)
+
+**SIGNAL** is an industrial, retro-futuristic Radio-Frequency (RF) control interface featuring real-time Canvas waveform rendering, spectrum analysis, and a live spectrogram waterfall.
 
 ## Features
+- **Live Waveform & Spectrum Analyzer**: 60fps Canvas oscilloscope and frequency-domain FFT-style spectrum display.
+- **Spectrogram Waterfall**: Real-time scrolling thermal/cyan waterfall of signal intensity over time.
+- **Interactive Frequency Tuner Dial**: Fine-tune carrier frequency and signal gain.
+- **Modulation Controls**: Switch between `AM`, `FM`, and `PULSE` modulation modes.
+- **Interactive Telemetry Terminal**: Log feed and command interface for RF diagnostics.
 
-- **Live Waveform & Spectrum Analyzer**: Dual-mode or simultaneous oscilloscope time-domain waveform and FFT-style frequency-domain spectrum display.
-- **Spectrogram Waterfall**: Scrolling time-frequency intensity waterfall with thermal/phosphor color mapping.
-- **Interactive Frequency Tuner Dial**: Tactile rotary dial with drag, scroll-wheel, and fine-tune step controls (88.00 MHz – 108.00 MHz + band presets).
-- **Signal Modulation Controls**: Real-time AM, FM, and Pulse modulation with adjustable carrier frequency, modulation depth/index, and noise floor.
-- **Interactive Log / Terminal Feed**: Live telemetry stream with command input (`help`, `tune <freq>`, `mod <am|fm|pulse>`, `scan`, `clear`).
-
-## Usage
-
-Open `index.html` in any modern browser. No build step or external dependencies required.
+## Quick Start
+Open `index.html` directly in any modern browser, or serve locally:
+```bash
+python -m http.server 8092
+```
+Then visit `http://127.0.0.1:8092`.
