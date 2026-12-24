@@ -349,6 +349,22 @@
     return val + (Math.random() - 0.5) * state.noise;
   }
 
+  function computeDftMagnitude(samples, N) {
+    const bins = N / 2;
+    const mags = new Array(bins);
+    for (let k = 0; k < bins; k++) {
+      let re = 0;
+      let im = 0;
+      for (let n = 0; n < N; n++) {
+        const angle = (2 * Math.PI * k * n) / N;
+        re += samples[n] * Math.cos(angle);
+        im -= samples[n] * Math.sin(angle);
+      }
+      mags[k] = Math.min(1, (2 / N) * Math.hypot(re, im) * 2.5);
+    }
+    return mags;
+  }
+
   function render(now) {
     const dt = Math.min(0.1, (now - state.lastTime) / 1000);
     state.lastTime = now;
@@ -393,28 +409,20 @@
     spCtx.fillRect(0, 0, w2, h2);
     drawGrid(spCtx, w2, h2);
 
-    const bins = 96;
-    const N = bins * 2;
+    const Fs = 96; // Sample rate (Hz)
+    const N = 192; // FFT length
+    const bins = N / 2;
     const samples = new Float64Array(N);
     for (let n = 0; n < N; n++) {
       const hann = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (N - 1)));
-      samples[n] = sampleSignal(state.phase + (n / N) * 2.0) * hann;
+      samples[n] = sampleSignal(state.phase + n / Fs) * hann;
     }
 
     const barW = w2 / bins;
-    const spectrumRow = new Array(bins);
+    const spectrumRow = computeDftMagnitude(samples, N);
 
     for (let k = 0; k < bins; k++) {
-      let re = 0;
-      let im = 0;
-      for (let n = 0; n < N; n++) {
-        const angle = (2 * Math.PI * k * n) / N;
-        re += samples[n] * Math.cos(angle);
-        im -= samples[n] * Math.sin(angle);
-      }
-      const mag = Math.min(1, (2 / N) * Math.hypot(re, im) * 2.5);
-      spectrumRow[k] = mag;
-
+      const mag = spectrumRow[k];
       const barH = mag * (h2 - 16);
       spCtx.fillStyle = mag > 0.7 ? '#ffb000' : '#00e5ff';
       spCtx.fillRect(k * barW + 1, h2 - barH, Math.max(1, barW - 2), barH);
