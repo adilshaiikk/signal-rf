@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIGNAL // RF Control Interface</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="chassis">
+    <!-- Top Status Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="status-led active" id="power-led"></span>
+        <h1>SIGNAL <span class="model-tag">RF-9000X</span></h1>
+      </div>
+      <div class="telemetry-strip">
+        <div class="telemetry-item">
+          <span class="label">CARRIER</span>
+          <span class="value" id="hdr-freq">98.40 MHz</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">MODULATION</span>
+          <span class="value" id="hdr-mod">FM</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">SNR</span>
+          <span class="value" id="hdr-snr">34.2 dB</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">LOCK</span>
+          <span class="value lock-ok" id="hdr-lock">PLL LOCKED</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-amber" id="btn-scan">AUTO SCAN</button>
+        <button class="btn btn-danger" id="btn-mute">RF MUTE</button>
+      </div>
+    </header>
+
+    <!-- Main Control Grid -->
+    <main class="grid-layout">
+      <!-- Left Column: Visualizers -->
+      <section class="panel visualizers-panel">
+        <div class="panel-header">
+          <span>01 // TIME &amp; FREQUENCY DOMAIN</span>
+          <div class="badge-group">
+            <span class="badge">CH-A: LIVE</span>
+            <span class="badge" id="fps-badge">60 FPS</span>
+          </div>
+        </div>
+
+        <div class="canvas-stack">
+          <div class="scope-box">
+            <div class="scope-label">OSCILLOSCOPE // TIME DOMAIN (mV/div)</div>
+            <canvas id="waveform-canvas"></canvas>
+          </div>
+          <div class="scope-box">
+            <div class="scope-label">SPECTRUM ANALYZER // FFT MAGNITUDE (dBm)</div>
+            <canvas id="spectrum-canvas"></canvas>
+          </div>
+          <div class="scope-box waterfall-box">
+            <div class="scope-label">SPECTROGRAM WATERFALL // TIME-FREQUENCY</div>
+            <canvas id="waterfall-canvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Tuner, Modulation, Terminal -->
+      <aside class="controls-column">
+        <!-- Frequency Tuner Dial -->
+        <section class="panel tuner-panel">
+          <div class="panel-header">
+            <span>02 // FREQUENCY SYNTHESIZER</span>
+            <span class="badge">VCO-1</span>
+          </div>
+          <div class="tuner-body">
+            <div class="freq-readout">
+              <span id="freq-display">098.40</span>
+              <span class="unit">MHz</span>
+            </div>
+            <div class="dial-container">
+              <div class="dial-ring" id="tuner-dial" title="Drag or scroll to tune">
+                <div class="dial-ticks"></div>
+                <div class="dial-knob" id="dial-knob">
+                  <div class="dial-indicator"></div>
+                </div>
+              </div>
+            </div>
+            <div class="tuner-controls">
+              <button class="btn btn-sm" data-step="-0.5">-0.5</button>
+              <button class="btn btn-sm" data-step="-0.05">-0.05</button>
+              <button class="btn btn-sm" data-step="0.05">+0.05</button>
+              <button class="btn btn-sm" data-step="0.5">+0.5</button>
+            </div>
+            <div class="preset-row">
+              <button class="preset-btn" data-freq="88.50">88.50</button>
+              <button class="preset-btn" data-freq="94.70">94.70</button>
+              <button class="preset-btn" data-freq="98.40">98.40</button>
+              <button class="preset-btn" data-freq="103.90">103.90</button>
+              <button class="preset-btn" data-freq="107.10">107.10</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Modulation Controls -->
+        <section class="panel mod-panel">
+          <div class="panel-header">
+            <span>03 // MODULATION MATRIX</span>
+            <span class="badge" id="mod-badge">FM</span>
+          </div>
+          <div class="mod-modes">
+            <button class="mode-btn" data-mod="AM">AM</button>
+            <button class="mode-btn active" data-mod="FM">FM</button>
+            <button class="mode-btn" data-mod="PULSE">PULSE</button>
+          </div>
+          <div class="sliders">
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>MOD DEPTH / INDEX</span>
+                <span id="val-depth">65%</span>
+              </div>
+              <input type="range" id="ctrl-depth" min="5" max="100" value="65" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>BASEBAND RATE</span>
+                <span id="val-rate">4.0 Hz</span>
+              </div>
+              <input type="range" id="ctrl-rate" min="1" max="20" step="0.5" value="4" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>NOISE FLOOR</span>
+                <span id="val-noise">12%</span>
+              </div>
+              <input type="range" id="ctrl-noise" min="0" max="60" value="12" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Interactive Terminal / Log Feed -->
+        <section class="panel terminal-panel">
+          <div class="panel-header">
+            <span>04 // TELEMETRY LOG &amp; CONSOLE</span>
+            <button class="btn-clear" id="btn-clear-log">CLR</button>
+          </div>
+          <div class="terminal-output" id="terminal-output"></div>
+          <form class="terminal-input-row" id="terminal-form">
+            <span class="prompt">RF&gt;</span>
+            <input
+              type="text"
+              id="terminal-input"
+              placeholder="Type 'help', 'tune 101.5', 'mod am', 'scan'..."
+              autocomplete="off"
+            />
+          </form>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
