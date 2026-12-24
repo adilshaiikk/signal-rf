@@ -386,7 +386,7 @@
     }
     wfCtx.stroke();
 
-    // 2. Spectrum Analyzer
+    // 2. Spectrum Analyzer (Real DFT Magnitude)
     const w2 = spCanvas.width;
     const h2 = spCanvas.height;
     spCtx.fillStyle = '#070a0d';
@@ -394,30 +394,30 @@
     drawGrid(spCtx, w2, h2);
 
     const bins = 96;
+    const N = bins * 2;
+    const samples = new Float64Array(N);
+    for (let n = 0; n < N; n++) {
+      const hann = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (N - 1)));
+      samples[n] = sampleSignal(state.phase + (n / N) * 2.0) * hann;
+    }
+
     const barW = w2 / bins;
-    const span = Math.max(0.01, state.maxFreq - state.minFreq);
-    const centerNorm = (state.freq - state.minFreq) / span;
     const spectrumRow = new Array(bins);
 
-    for (let i = 0; i < bins; i++) {
-      const norm = i / bins;
-      const dist = Math.abs(norm - centerNorm);
-      let mag = state.muted
-        ? Math.random() * 0.08
-        : Math.exp(-dist * dist * 220) * (0.75 + 0.25 * Math.sin(state.phase * state.rate * 4));
-
-      if (state.mod === 'AM' && !state.muted) {
-        mag += Math.exp(-Math.pow(dist - 0.06 * state.depth, 2) * 500) * 0.45;
-      } else if (state.mod === 'FM' && !state.muted) {
-        mag += Math.exp(-Math.pow(dist - 0.1 * state.depth, 2) * 320) * 0.5;
+    for (let k = 0; k < bins; k++) {
+      let re = 0;
+      let im = 0;
+      for (let n = 0; n < N; n++) {
+        const angle = (2 * Math.PI * k * n) / N;
+        re += samples[n] * Math.cos(angle);
+        im -= samples[n] * Math.sin(angle);
       }
-
-      mag = Math.min(1, mag + Math.random() * state.noise * 0.45);
-      spectrumRow[i] = mag;
+      const mag = Math.min(1, (2 / N) * Math.hypot(re, im) * 2.5);
+      spectrumRow[k] = mag;
 
       const barH = mag * (h2 - 16);
       spCtx.fillStyle = mag > 0.7 ? '#ffb000' : '#00e5ff';
-      spCtx.fillRect(i * barW + 1, h2 - barH, Math.max(1, barW - 2), barH);
+      spCtx.fillRect(k * barW + 1, h2 - barH, Math.max(1, barW - 2), barH);
     }
 
     // 3. Spectrogram Waterfall
