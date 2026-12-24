@@ -135,21 +135,21 @@
           <div class="sliders">
             <div class="slider-row">
               <div class="slider-label">
-                <span>MOD DEPTH / INDEX</span>
+                <label for="ctrl-depth">MOD DEPTH / INDEX</label>
                 <span id="val-depth">65%</span>
               </div>
               <input type="range" id="ctrl-depth" min="5" max="100" value="65" />
             </div>
             <div class="slider-row">
               <div class="slider-label">
-                <span>BASEBAND RATE</span>
+                <label for="ctrl-rate">BASEBAND RATE</label>
                 <span id="val-rate">4.0 Hz</span>
               </div>
               <input type="range" id="ctrl-rate" min="1" max="20" step="0.5" value="4" />
             </div>
             <div class="slider-row">
               <div class="slider-label">
-                <span>NOISE FLOOR</span>
+                <label for="ctrl-noise">NOISE FLOOR</label>
                 <span id="val-noise">12%</span>
               </div>
               <input type="range" id="ctrl-noise" min="0" max="60" value="12" />
@@ -157,7 +157,7 @@
             <div class="dsp-grid">
               <div class="slider-row">
                 <div class="slider-label">
-                  <span>SAMPLE RATE (Fs)</span>
+                  <label for="ctrl-fs">SAMPLE RATE (Fs)</label>
                   <span id="val-fs">128 Hz</span>
                 </div>
                 <select id="ctrl-fs" class="dsp-select">
@@ -169,7 +169,7 @@
               </div>
               <div class="slider-row">
                 <div class="slider-label">
-                  <span>FFT SIZE (2^k)</span>
+                  <label for="ctrl-fft-n">FFT SIZE (2^k)</label>
                   <span id="val-n">256</span>
                 </div>
                 <select id="ctrl-fft-n" class="dsp-select">
@@ -184,7 +184,7 @@
             <div class="dsp-grid">
               <div class="slider-row">
                 <div class="slider-label">
-                  <span>WINDOW (CG COMP)</span>
+                  <label for="ctrl-window">WINDOW (CG COMP)</label>
                   <span id="val-window">HANN</span>
                 </div>
                 <select id="ctrl-window" class="dsp-select">
@@ -196,7 +196,7 @@
               </div>
               <div class="slider-row">
                 <div class="slider-label">
-                  <span>Y-AXIS SCALE</span>
+                  <label for="ctrl-scale">Y-AXIS SCALE</label>
                   <span id="val-scale">LINEAR</span>
                 </div>
                 <select id="ctrl-scale" class="dsp-select">
@@ -227,6 +227,7 @@
             <input
               type="text"
               id="terminal-input"
+              aria-label="RF terminal command input"
               placeholder="Type 'help', 'tune 101.5', 'mod am', 'pause', 'scan'..."
               autocomplete="off"
             />

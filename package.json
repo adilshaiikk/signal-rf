@@ -4,6 +4,7 @@
   "description": "Industrial, retro-futuristic Radio-Frequency (RF) control interface featuring real-time Canvas waveform rendering, spectrum analysis, and a live spectrogram waterfall.",
   "license": "MIT",
   "scripts": {
-    "start": "python -m http.server 8092"
+    "start": "python -m http.server 8092",
+    "test": "node --check dsp-engine.js && node --check app.js && node --test tests/smoke.test.mjs"
   }
 }
