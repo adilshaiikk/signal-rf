@@ -58,6 +58,9 @@
     if (!isPowerOfTwo(N)) {
       throw new RangeError(`FFT length N must be a power of 2 >= 2 (got ${N})`);
     }
+    if (!re || !im || re.length < N || im.length < N) {
+      throw new RangeError(`FFT real/imag buffers must have length >= N (${N})`);
+    }
 
     // Bit-reversal permutation
     let j = 0;
@@ -115,6 +118,9 @@
     if (!isPowerOfTwo(N)) {
       throw new RangeError(`FFT length N must be a power of 2 >= 2 (got ${N})`);
     }
+    if (!samples || samples.length < N) {
+      throw new RangeError(`Input sample buffer length must be >= N (${N})`);
+    }
     const bins = N >> 1;
     const mags = outMags && outMags.length >= bins ? outMags : new Float64Array(bins);
     const re = scratchRe && scratchRe.length >= N ? scratchRe : new Float64Array(N);
@@ -137,6 +143,9 @@
   }
 
   function computeDftMagnitude(samples, N = samples.length, coherentGain = 1.0, outMags) {
+    if (!samples || samples.length < N) {
+      throw new RangeError(`Input sample buffer length must be >= N (${N})`);
+    }
     const bins = Math.floor(N / 2);
     const mags = outMags && outMags.length >= bins ? outMags : new Float64Array(bins);
     const cg = coherentGain > 0 ? coherentGain : 1;

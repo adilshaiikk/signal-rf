@@ -121,6 +121,8 @@ test('computeSnrDb calculates exact 10*log10(P_signal / P_noise) and handles edg
   assert.equal(DspEngine.computeSnrDb(sig, zeroBuf, N), Infinity);
   assert.equal(DspEngine.computeSnrDb(zeroBuf, noi, N), -Infinity);
   assert.throws(() => DspEngine.computeFftMagnitude(new Float64Array(192), 192), RangeError);
+  assert.throws(() => DspEngine.computeFftMagnitude(new Float64Array(100), 128), RangeError);
+  assert.throws(() => DspEngine.computeDftMagnitude(new Float64Array(100), 128), RangeError);
 });
 
 test('app.js removes fake Math.sin SNR and implements AM/FM/PULSE WebAudio modes', () => {

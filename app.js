@@ -23,6 +23,8 @@
     dftCompare: false,
     muted: false,
     paused: false,
+    dspDirty: true,
+    wfDirty: true,
     audioEnabled: false,
     scanning: false,
     phase: 0,
@@ -42,7 +44,13 @@
   let fftIm = new Float64Array(state.fftN);
   let fftMags = new Float64Array(state.fftN >> 1);
   let dftMags = new Float64Array(state.fftN >> 1);
+  let wfBuf = new Float64Array(600);
   let coherentGain = 1.0;
+
+  function markSignalDirty() {
+    state.dspDirty = true;
+    state.wfDirty = true;
+  }
 
   function rebuildDspBuffers() {
     const N = state.fftN;
@@ -55,6 +63,7 @@
       fftIm = new Float64Array(N);
       fftMags = new Float64Array(N >> 1);
       dftMags = new Float64Array(N >> 1);
+      state.dspDirty = true;
     }
     const winRes = Dsp.fillWindow(state.windowType, N, windowCoeffs);
     coherentGain = winRes.coherentGain;
@@ -115,6 +124,10 @@
       c.width = Math.max(300, Math.floor(rect.width));
       c.height = Math.max(120, Math.floor(rect.height));
     });
+    if (wfBuf.length !== wfCanvas.width) {
+      wfBuf = new Float64Array(wfCanvas.width);
+    }
+    state.wfDirty = true;
   }
 
   function getIfRange() {
@@ -178,6 +191,7 @@
     const span = Math.max(0.01, state.maxFreq - state.minFreq);
     const deg = ((state.freq - state.minFreq) / span) * 270 - 135;
     dialKnob.style.transform = `rotate(${deg}deg)`;
+    markSignalDirty();
     updateDspReadouts();
     updateAudioParams();
   }
@@ -189,6 +203,7 @@
     document.querySelectorAll('.mode-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.mod === mode);
     });
+    markSignalDirty();
     updateAudioParams();
     log(`Modulation switched to ${mode}`, 'sys');
   }
@@ -260,24 +275,28 @@
   document.getElementById('ctrl-depth').addEventListener('input', (e) => {
     state.depth = e.target.value / 100;
     document.getElementById('val-depth').textContent = `${e.target.value}%`;
+    markSignalDirty();
     updateAudioParams();
   });
 
   document.getElementById('ctrl-rate').addEventListener('input', (e) => {
     state.rate = parseFloat(e.target.value);
     document.getElementById('val-rate').textContent = `${state.rate.toFixed(1)} Hz`;
+    markSignalDirty();
     updateAudioParams();
   });
 
   document.getElementById('ctrl-noise').addEventListener('input', (e) => {
     state.noise = e.target.value / 100;
     document.getElementById('val-noise').textContent = `${e.target.value}%`;
+    markSignalDirty();
     updateAudioParams();
   });
 
   if (ctrlFs) {
     ctrlFs.addEventListener('change', (e) => {
       state.fs = parseInt(e.target.value, 10) || 128;
+      markSignalDirty();
       updateDspReadouts();
       log(`Sample rate set to Fs=${state.fs} Hz (Δf=${(state.fs / state.fftN).toFixed(3)} Hz)`, 'sys');
     });
@@ -478,6 +497,7 @@
     btnMute.classList.toggle('active', state.muted);
     powerLed.classList.toggle('muted', state.muted);
     powerLed.classList.toggle('active', !state.muted);
+    markSignalDirty();
     updateAudioParams();
     log(state.muted ? 'RF output MUTED' : 'RF output ACTIVE', state.muted ? 'warn' : 'sys');
   });
@@ -602,9 +622,21 @@
 
     const carrierFreq = getIfCarrierHz();
 
-    // 1. Waveform
+    // 1. Waveform (cached in wfBuf when paused so paused scope truly freezes)
     const w1 = wfCanvas.width;
     const h1 = wfCanvas.height;
+    if (wfBuf.length !== w1) {
+      wfBuf = new Float64Array(w1);
+      state.wfDirty = true;
+    }
+    if (!state.paused || state.wfDirty) {
+      for (let x = 0; x < w1; x++) {
+        const t = state.phase + (x / w1) * 0.5;
+        wfBuf[x] = computeSignalSample(t, carrierFreq) + computeNoiseSample();
+      }
+      state.wfDirty = false;
+    }
+
     wfCtx.fillStyle = '#070a0d';
     wfCtx.fillRect(0, 0, w1, h1);
     drawGrid(wfCtx, w1, h1);
@@ -613,9 +645,7 @@
     wfCtx.lineWidth = 1.8;
     wfCtx.beginPath();
     for (let x = 0; x < w1; x++) {
-      const t = state.phase + (x / w1) * 0.5;
-      const sample = computeSignalSample(t, carrierFreq) + computeNoiseSample();
-      const y = h1 / 2 - sample * (h1 * 0.38);
+      const y = h1 / 2 - wfBuf[x] * (h1 * 0.38);
       if (x === 0) wfCtx.moveTo(x, y);
       else wfCtx.lineTo(x, y);
     }
@@ -632,8 +662,8 @@
     const N = state.fftN;
     const bins = N >> 1;
 
-    // Fill separated signal and noise typed arrays (unless paused after initial fill)
-    if (!state.paused || state.lastSnrText === '— dB') {
+    // Fill separated signal and noise typed arrays (or refill on parameter/N change while paused)
+    if (!state.paused || state.dspDirty) {
       for (let n = 0; n < N; n++) {
         const t = state.phase + n / Fs;
         const sig = computeSignalSample(t, carrierFreq);
@@ -642,6 +672,7 @@
         noiseBuf[n] = noi;
         windowedBuf[n] = (sig + noi) * windowCoeffs[n];
       }
+      state.dspDirty = false;
     } else {
       // Re-apply current window if user switched window while paused
       for (let n = 0; n < N; n++) {
@@ -708,7 +739,10 @@
       wtCtx.drawImage(wtCanvas, 0, 0, w3, h3 - 2, 0, 2, w3, h3 - 2);
       const sliceW = w3 / bins;
       for (let i = 0; i < bins; i++) {
-        const v = Math.max(0, Math.min(1, fftMags[i]));
+        const v =
+          state.yScale === 'dbfs'
+            ? Dsp.magnitudeToDbfsRel(fftMags[i], -60).norm
+            : Math.max(0, Math.min(1, fftMags[i]));
         const r = Math.floor(Math.min(255, v * 320));
         const g = Math.floor(Math.min(255, v * 200));
         const b = Math.floor(Math.min(255, (1 - v) * 90 + v * 40));
