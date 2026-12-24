@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.0] - 2026-12-24
+
+### Added
+- Responsive mobile breakpoints (`@media (max-width: 768px)`) for smaller viewports
+- `@media (prefers-reduced-motion: reduce)` support for accessibility
+
 ## [1.2.0] - 2026-12-24
 
 ### Fixed
