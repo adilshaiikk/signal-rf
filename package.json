@@ -1,0 +1,9 @@
+{
+  "name": "signal-rf",
+  "version": "1.0.0",
+  "description": "Industrial, retro-futuristic Radio-Frequency (RF) control interface featuring real-time Canvas waveform rendering, spectrum analysis, and a live spectrogram waterfall.",
+  "license": "MIT",
+  "scripts": {
+    "start": "python -m http.server 8092"
+  }
+}
