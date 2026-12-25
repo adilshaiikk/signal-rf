@@ -20,6 +20,7 @@
     fftN: 256,
     windowType: 'hann',
     yScale: 'linear',
+    firFilter: 'none',
     dftCompare: false,
     muted: false,
     paused: false,
@@ -325,6 +326,19 @@
     ctrlScale.addEventListener('change', (e) => {
       state.yScale = e.target.value;
       updateDspReadouts();
+    });
+  }
+
+  const ctrlFirFilter = document.getElementById('ctrl-fir-filter');
+  const valFirFilter = document.getElementById('val-fir-filter');
+  if (ctrlFirFilter) {
+    ctrlFirFilter.addEventListener('change', (e) => {
+      state.firFilter = e.target.value;
+      if (valFirFilter) {
+        valFirFilter.textContent = state.firFilter === 'none' ? 'BYPASS' : state.firFilter.toUpperCase();
+      }
+      markSignalDirty();
+      log(`FIR filter set to ${state.firFilter.toUpperCase()}`, 'sys');
     });
   }
 
@@ -676,7 +690,42 @@
         const noi = computeNoiseSample();
         signalBuf[n] = sig;
         noiseBuf[n] = noi;
-        windowedBuf[n] = (sig + noi) * windowCoeffs[n];
+      }
+
+      if (state.firFilter !== 'none') {
+        const taps = 31;
+        let coeffs;
+        if (state.firFilter === 'lpf') {
+          const cutoff = Math.min(Fs * 0.45, carrierFreq + Math.max(4, state.rate * 2));
+          coeffs = DSP.designFirLowPass(cutoff, Fs, taps);
+        } else {
+          const bw = Math.max(6, state.rate * 2.5);
+          const low = Math.max(1, carrierFreq - bw / 2);
+          const high = Math.min(Fs * 0.48, carrierFreq + bw / 2);
+          coeffs = DSP.designFirBandPass(low, high, Fs, taps);
+        }
+        const filtered = DSP.applyFirFilter(signalBuf, coeffs);
+        signalBuf.set(filtered);
+      }
+
+      for (let n = 0; n < N; n++) {
+        windowedBuf[n] = (signalBuf[n] + noiseBuf[n]) * windowCoeffs[n];
+      }
+
+      const demodEl = document.getElementById('demod-readout');
+      if (demodEl) {
+        let demod;
+        if (state.mod === 'AM') {
+          demod = DSP.demodulateAM(signalBuf, Fs, carrierFreq);
+        } else if (state.mod === 'FM') {
+          demod = DSP.demodulateFM(signalBuf, Fs, carrierFreq, Math.min(Fs * 0.2, 8));
+        } else {
+          demod = DSP.demodulatePulse(signalBuf, Fs, carrierFreq);
+        }
+        let sumSq = 0;
+        for (let n = 0; n < demod.length; n++) sumSq += demod[n] * demod[n];
+        const rms = Math.sqrt(sumSq / demod.length);
+        demodEl.textContent = `DEMOD (SIM ${state.mod}): RMS ${rms.toFixed(3)}`;
       }
       state.dspDirty = false;
     } else {

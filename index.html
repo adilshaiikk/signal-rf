@@ -61,7 +61,10 @@
 
         <div class="canvas-stack">
           <div class="scope-box">
-            <div class="scope-label">OSCILLOSCOPE // IF BASEBAND TIME DOMAIN (Norm. Amp)</div>
+            <div class="scope-label">
+              <span>OSCILLOSCOPE // IF BASEBAND TIME DOMAIN (Norm. Amp)</span>
+              <span id="demod-readout" class="dft-diff-chip">DEMOD (SIM): —</span>
+            </div>
             <canvas id="waveform-canvas"></canvas>
           </div>
           <div class="scope-box">
@@ -202,6 +205,19 @@
                 <select id="ctrl-scale" class="dsp-select">
                   <option value="linear" selected>Linear (0–1)</option>
                   <option value="dbfs">dBFS rel. (-60..0)</option>
+                </select>
+              </div>
+            </div>
+            <div class="dsp-grid">
+              <div class="slider-row">
+                <div class="slider-label">
+                  <label for="ctrl-fir-filter">FIR FILTER (TAPS=31)</label>
+                  <span id="val-fir-filter">BYPASS</span>
+                </div>
+                <select id="ctrl-fir-filter" class="dsp-select">
+                  <option value="none" selected>Bypass (None)</option>
+                  <option value="lpf">Windowed-Sinc LPF</option>
+                  <option value="bpf">Windowed-Sinc BPF</option>
                 </select>
               </div>
             </div>
