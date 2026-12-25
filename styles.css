@@ -164,6 +164,12 @@ body {
   background: rgba(0, 255, 157, 0.12);
 }
 
+#btn-pause.active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: rgba(0, 229, 255, 0.14);
+}
+
 .btn-danger {
   border-color: var(--red);
   color: var(--red);
@@ -257,11 +263,29 @@ body {
   position: absolute;
   top: 6px;
   left: 10px;
+  right: 10px;
   font-size: 0.65rem;
-  color: rgba(0, 229, 255, 0.65);
+  color: rgba(0, 229, 255, 0.72);
   letter-spacing: 1px;
   pointer-events: none;
   z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.dft-diff-chip {
+  background: rgba(255, 176, 0, 0.16);
+  border: 1px solid rgba(255, 176, 0, 0.5);
+  color: var(--amber);
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-size: 0.62rem;
+}
+
+.dft-diff-chip.hidden {
+  display: none;
 }
 
 canvas {
@@ -443,6 +467,55 @@ input[type='range'] {
   width: 100%;
   accent-color: var(--amber);
   cursor: pointer;
+}
+
+.if-subnote {
+  margin-top: 4px;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+.dsp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dsp-select {
+  background: #0d1218;
+  color: var(--text-main);
+  border: 1px solid var(--border-bright);
+  border-radius: 3px;
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.dsp-compare-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.compare-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.compare-toggle input {
+  accent-color: var(--amber);
+}
+
+.df-chip {
+  color: var(--cyan);
+  font-weight: bold;
+  white-space: nowrap;
 }
 
 /* Terminal */
