@@ -42,8 +42,8 @@
   let windowCoeffs = new Float64Array(state.fftN);
   let fftRe = new Float64Array(state.fftN);
   let fftIm = new Float64Array(state.fftN);
-  let fftMags = new Float64Array(state.fftN >> 1);
-  let dftMags = new Float64Array(state.fftN >> 1);
+  let fftMags = new Float64Array((state.fftN >> 1) + 1);
+  let dftMags = new Float64Array((state.fftN >> 1) + 1);
   let wfBuf = new Float64Array(600);
   let coherentGain = 1.0;
 
@@ -61,8 +61,8 @@
       windowCoeffs = new Float64Array(N);
       fftRe = new Float64Array(N);
       fftIm = new Float64Array(N);
-      fftMags = new Float64Array(N >> 1);
-      dftMags = new Float64Array(N >> 1);
+      fftMags = new Float64Array((N >> 1) + 1);
+      dftMags = new Float64Array((N >> 1) + 1);
       state.dspDirty = true;
     }
     const winRes = Dsp.fillWindow(state.windowType, N, windowCoeffs);
@@ -600,6 +600,12 @@
   }
 
   function render(now) {
+    if (state.paused && !state.dspDirty && !state.wfDirty) {
+      state.lastTime = now;
+      requestAnimationFrame(render);
+      return;
+    }
+
     const dt = Math.min(0.1, (now - state.lastTime) / 1000);
     state.lastTime = now;
 
@@ -689,7 +695,7 @@
       state.lastSnrUpdate = now;
     }
 
-    if (state.dftCompare) {
+    if (state.dftCompare && (N < 512 || state.dspDirty || state.frameCount % 15 === 0)) {
       Dsp.computeDftMagnitude(windowedBuf, N, coherentGain, dftMags);
       const maxDiff = Dsp.computeMaxDiff(fftMags, dftMags, bins);
       if (dftDiffReadout) {
@@ -732,23 +738,34 @@
     spCtx.fillText(`${(nyquist / 2).toFixed(0)} Hz`, w2 / 2 - 16, h2 - 4);
     spCtx.fillText(`${nyquist.toFixed(0)} Hz (IF)`, w2 - 68, h2 - 4);
 
-    // 3. Spectrogram Waterfall (freeze scroll when paused)
+    // 3. Spectrogram Waterfall (freeze scroll when paused, ImageData row blit)
     if (!state.paused) {
       const w3 = wtCanvas.width;
       const h3 = wtCanvas.height;
       wtCtx.drawImage(wtCanvas, 0, 0, w3, h3 - 2, 0, 2, w3, h3 - 2);
-      const sliceW = w3 / bins;
-      for (let i = 0; i < bins; i++) {
+      const rowImg = wtCtx.createImageData(w3, 2);
+      const data = rowImg.data;
+      for (let x = 0; x < w3; x++) {
+        const binIdx = Math.min(bins - 1, Math.floor((x / w3) * bins));
         const v =
           state.yScale === 'dbfs'
-            ? Dsp.magnitudeToDbfsRel(fftMags[i], -60).norm
-            : Math.max(0, Math.min(1, fftMags[i]));
+            ? Dsp.magnitudeToDbfsRel(fftMags[binIdx], -60).norm
+            : Math.max(0, Math.min(1, fftMags[binIdx]));
         const r = Math.floor(Math.min(255, v * 320));
         const g = Math.floor(Math.min(255, v * 200));
         const b = Math.floor(Math.min(255, (1 - v) * 90 + v * 40));
-        wtCtx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-        wtCtx.fillRect(i * sliceW, 0, Math.ceil(sliceW), 2);
+        const idx0 = x * 4;
+        const idx1 = (w3 + x) * 4;
+        data[idx0] = r;
+        data[idx0 + 1] = g;
+        data[idx0 + 2] = b;
+        data[idx0 + 3] = 255;
+        data[idx1] = r;
+        data[idx1 + 1] = g;
+        data[idx1 + 2] = b;
+        data[idx1 + 3] = 255;
       }
+      wtCtx.putImageData(rowImg, 0, 0);
     }
 
     requestAnimationFrame(render);
