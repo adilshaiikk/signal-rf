@@ -358,7 +358,7 @@
     for (let n = 0; n < N; n++) {
       const phase = (2 * Math.PI * carrierHz * n) / fs;
       iMix[n] = samples[n] * Math.cos(phase);
-      qMix[n] = samples[n] * Math.sin(phase);
+      qMix[n] = -samples[n] * Math.sin(phase);
     }
     const cutoff = Math.max(1, Math.min(Math.max(maxDevHz * 2.5, carrierHz * 0.5), fs * 0.45));
     const lpf = designFirLowPass(cutoff, fs, 21);
