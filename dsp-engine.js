@@ -237,7 +237,12 @@
   }
 
   function constrainFmDeviation(carrierHz, devHz, fs, margin = 0.96) {
-    if (!Number.isFinite(fs) || fs <= 0) return 0;
+    if (
+      !Number.isFinite(carrierHz) || carrierHz < 0 ||
+      !Number.isFinite(devHz) || devHz < 0 ||
+      !Number.isFinite(fs) || fs <= 0 ||
+      !Number.isFinite(margin) || margin <= 0 || margin > 1
+    ) return 0;
     const nyquistLimit = fs * 0.5 * margin;
     const maxUp = Math.max(0, nyquistLimit - carrierHz);
     const maxDown = Math.max(0, carrierHz);
