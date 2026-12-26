@@ -235,3 +235,33 @@ test('Sprint 5: app.js short-circuits paused idle render and uses ImageData for 
   assert.match(js, /createImageData/);
   assert.match(js, /putImageData/);
 });
+
+
+test('FM demodulator preserves the sign of instantaneous frequency deviation', () => {
+  const fs = 256;
+  const N = 512;
+  const carrierHz = 48;
+  const modHz = 4;
+  const deviationHz = 8;
+  const input = new Float64Array(N);
+
+  for (let n = 0; n < N; n++) {
+    const t = n / fs;
+    input[n] = Math.cos(
+      2 * Math.PI * carrierHz * t +
+      (deviationHz / modHz) * Math.sin(2 * Math.PI * modHz * t)
+    );
+  }
+
+  const output = DspEngine.demodulateFM(input, fs, carrierHz, deviationHz);
+  // The 21-tap symmetric FIR introduces a 10-sample group delay.
+  let dot = 0;
+  let energy = 0;
+  for (let n = 40; n < N - 20; n++) {
+    const expected = Math.cos(2 * Math.PI * modHz * (n - 10) / fs);
+    dot += output[n] * expected;
+    energy += expected * expected;
+  }
+  const correlation = dot / energy;
+  assert.ok(correlation > 0.55, `Expected positive FM deviation correlation, got ${correlation}`);
+});
