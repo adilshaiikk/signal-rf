@@ -265,3 +265,13 @@ test('FM demodulator preserves the sign of instantaneous frequency deviation', (
   const correlation = dot / energy;
   assert.ok(correlation > 0.55, `Expected positive FM deviation correlation, got ${correlation}`);
 });
+
+
+test('FM deviation constraint rejects non-finite and out-of-range inputs safely', () => {
+  assert.equal(DspEngine.constrainFmDeviation(NaN, 5, 128), 0);
+  assert.equal(DspEngine.constrainFmDeviation(20, Infinity, 128), 0);
+  assert.equal(DspEngine.constrainFmDeviation(20, 5, 0), 0);
+  assert.equal(DspEngine.constrainFmDeviation(20, 5, 128, 0), 0);
+  assert.equal(DspEngine.constrainFmDeviation(20, 5, 128, 1.1), 0);
+  assert.equal(DspEngine.constrainFmDeviation(20, 5, 128, 0.9), 5);
+});
