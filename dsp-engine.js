@@ -338,7 +338,7 @@
     for (let n = 0; n < N; n++) {
       const phase = (2 * Math.PI * carrierHz * n) / fs;
       iMix[n] = samples[n] * Math.cos(phase);
-      qMix[n] = -samples[n] * Math.sin(phase);
+      qMix[n] = samples[n] * Math.sin(phase);
     }
     const cutoff = Math.max(1, Math.min(lpfCutoffHz, fs * 0.45));
     const lpf = designFirLowPass(cutoff, fs, 21);
@@ -368,7 +368,6 @@
     const dev = Math.max(1e-6, maxDevHz);
     for (let n = 1; n < N; n++) {
       const num = iFilt[n - 1] * qFilt[n] - qFilt[n - 1] * iFilt[n];
-      const den = iFilt[n] * iFilt[n] + qFilt[n] * qFilt[n] + 1e-12;
       const instFreq = (Math.atan2(num, iFilt[n - 1] * iFilt[n] + qFilt[n - 1] * qFilt[n] + 1e-12) * fs) / (2 * Math.PI);
       out[n] = Math.max(-1.5, Math.min(1.5, instFreq / dev));
     }
