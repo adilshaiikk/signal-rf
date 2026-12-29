@@ -16,24 +16,29 @@
       </div>
       <div class="telemetry-strip">
         <div class="telemetry-item">
-          <span class="label">CARRIER</span>
+          <span class="label">CARRIER (DIAL)</span>
           <span class="value" id="hdr-freq">98.40 MHz</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">IF BASEBAND</span>
+          <span class="value" id="hdr-if">23.4 Hz</span>
         </div>
         <div class="telemetry-item">
           <span class="label">MODULATION</span>
           <span class="value" id="hdr-mod">FM</span>
         </div>
         <div class="telemetry-item">
-          <span class="label">SNR</span>
-          <span class="value" id="hdr-snr">34.2 dB</span>
+          <span class="label">SNR (BUF)</span>
+          <span class="value" id="hdr-snr">— dB</span>
         </div>
         <div class="telemetry-item">
-          <span class="label">LOCK</span>
-          <span class="value lock-ok" id="hdr-lock">PLL LOCKED</span>
+          <span class="label">SOURCE</span>
+          <span class="value lock-ok" id="hdr-lock">SIMULATED RF</span>
         </div>
       </div>
       <div class="top-actions">
         <button class="btn" id="btn-audio">AUDIO: OFF</button>
+        <button class="btn" id="btn-pause">PAUSE</button>
         <button class="btn btn-amber" id="btn-scan">AUTO SCAN</button>
         <button class="btn btn-danger" id="btn-mute">RF MUTE</button>
       </div>
@@ -44,26 +49,33 @@
       <!-- Left Column: Visualizers -->
       <section class="panel visualizers-panel">
         <div class="panel-header">
-          <span>01 // TIME &amp; FREQUENCY DOMAIN</span>
+          <span>01 // TIME &amp; FREQUENCY DOMAIN (IF BASEBAND SIM)</span>
           <div class="badge-group">
             <span class="badge" id="sim-badge">Simulated RF Signal</span>
-            <span class="badge" id="dsp-params-badge">Fs: 96 Hz | N: 192</span>
-            <span class="badge">CH-A: LIVE</span>
+            <span class="badge" id="dsp-params-badge">Fs: 128 Hz | N: 256 | Δf: 0.500 Hz</span>
+            <span class="badge" id="if-scale-badge">IF: 12–34 Hz</span>
+            <span class="badge">NO SDR HARDWARE</span>
             <span class="badge" id="fps-badge">60 FPS</span>
           </div>
         </div>
 
         <div class="canvas-stack">
           <div class="scope-box">
-            <div class="scope-label">OSCILLOSCOPE // TIME DOMAIN (mV/div)</div>
+            <div class="scope-label">
+              <span>OSCILLOSCOPE // IF BASEBAND TIME DOMAIN (Norm. Amp)</span>
+              <span id="demod-readout" class="dft-diff-chip">DEMOD (SIM): —</span>
+            </div>
             <canvas id="waveform-canvas"></canvas>
           </div>
           <div class="scope-box">
-            <div class="scope-label">SPECTRUM ANALYZER // FFT MAGNITUDE (dBm)</div>
+            <div class="scope-label">
+              <span>SPECTRUM ANALYZER // Normalized Magnitude (Linear / dBFS rel.)</span>
+              <span id="dft-diff-readout" class="dft-diff-chip hidden">Max |FFT−DFT|: —</span>
+            </div>
             <canvas id="spectrum-canvas"></canvas>
           </div>
           <div class="scope-box waterfall-box">
-            <div class="scope-label">SPECTROGRAM WATERFALL // TIME-FREQUENCY</div>
+            <div class="scope-label">SPECTROGRAM WATERFALL // IF BASEBAND TIME-FREQUENCY</div>
             <canvas id="waterfall-canvas"></canvas>
           </div>
         </div>
@@ -74,13 +86,14 @@
         <!-- Frequency Tuner Dial -->
         <section class="panel tuner-panel">
           <div class="panel-header">
-            <span>02 // FREQUENCY SYNTHESIZER</span>
-            <span class="badge">VCO-1</span>
+            <span>02 // FREQUENCY SYNTHESIZER (RF DIAL → IF)</span>
+            <span class="badge">SIM VCO</span>
           </div>
           <div class="tuner-body">
             <div class="freq-readout">
               <span id="freq-display">098.40</span>
               <span class="unit" id="freq-unit">MHz</span>
+              <div class="if-subnote" id="if-subnote">Mapped to 23.44 Hz IF baseband tone (Nyquist: 64.0 Hz)</div>
             </div>
             <div class="dial-container">
               <div class="dial-ring" id="tuner-dial" title="Drag or scroll to tune">
@@ -111,10 +124,10 @@
           </div>
         </section>
 
-        <!-- Modulation Controls -->
+        <!-- Modulation & DSP Controls -->
         <section class="panel mod-panel">
           <div class="panel-header">
-            <span>03 // MODULATION MATRIX</span>
+            <span>03 // MODULATION &amp; DSP ENGINE</span>
             <span class="badge" id="mod-badge">FM</span>
           </div>
           <div class="mod-modes">
@@ -125,34 +138,95 @@
           <div class="sliders">
             <div class="slider-row">
               <div class="slider-label">
-                <span>MOD DEPTH / INDEX</span>
+                <label for="ctrl-depth">MOD DEPTH / INDEX</label>
                 <span id="val-depth">65%</span>
               </div>
               <input type="range" id="ctrl-depth" min="5" max="100" value="65" />
             </div>
             <div class="slider-row">
               <div class="slider-label">
-                <span>BASEBAND RATE</span>
+                <label for="ctrl-rate">BASEBAND RATE</label>
                 <span id="val-rate">4.0 Hz</span>
               </div>
               <input type="range" id="ctrl-rate" min="1" max="20" step="0.5" value="4" />
             </div>
             <div class="slider-row">
               <div class="slider-label">
-                <span>NOISE FLOOR</span>
+                <label for="ctrl-noise">NOISE FLOOR</label>
                 <span id="val-noise">12%</span>
               </div>
               <input type="range" id="ctrl-noise" min="0" max="60" value="12" />
             </div>
-            <div class="slider-row">
-              <div class="slider-label">
-                <span>DFT WINDOW</span>
-                <span id="val-window">HANN</span>
+            <div class="dsp-grid">
+              <div class="slider-row">
+                <div class="slider-label">
+                  <label for="ctrl-fs">SAMPLE RATE (Fs)</label>
+                  <span id="val-fs">128 Hz</span>
+                </div>
+                <select id="ctrl-fs" class="dsp-select">
+                  <option value="64">64 Hz</option>
+                  <option value="128" selected>128 Hz</option>
+                  <option value="256">256 Hz</option>
+                  <option value="512">512 Hz</option>
+                </select>
               </div>
-              <select id="ctrl-window">
-                <option value="hann" selected>Hann</option>
-                <option value="rectangular">Rectangular</option>
-              </select>
+              <div class="slider-row">
+                <div class="slider-label">
+                  <label for="ctrl-fft-n">FFT SIZE (2^k)</label>
+                  <span id="val-n">256</span>
+                </div>
+                <select id="ctrl-fft-n" class="dsp-select">
+                  <option value="64">64</option>
+                  <option value="128">128</option>
+                  <option value="256" selected>256</option>
+                  <option value="512">512</option>
+                  <option value="1024">1024</option>
+                </select>
+              </div>
+            </div>
+            <div class="dsp-grid">
+              <div class="slider-row">
+                <div class="slider-label">
+                  <label for="ctrl-window">WINDOW (CG COMP)</label>
+                  <span id="val-window">HANN</span>
+                </div>
+                <select id="ctrl-window" class="dsp-select">
+                  <option value="hann" selected>Hann (CG≈0.50)</option>
+                  <option value="hamming">Hamming (CG≈0.54)</option>
+                  <option value="blackman">Blackman (CG≈0.42)</option>
+                  <option value="rectangular">Rectangular (CG=1.00)</option>
+                </select>
+              </div>
+              <div class="slider-row">
+                <div class="slider-label">
+                  <label for="ctrl-scale">Y-AXIS SCALE</label>
+                  <span id="val-scale">LINEAR</span>
+                </div>
+                <select id="ctrl-scale" class="dsp-select">
+                  <option value="linear" selected>Linear (0–1)</option>
+                  <option value="dbfs">dBFS rel. (-60..0)</option>
+                </select>
+              </div>
+            </div>
+            <div class="dsp-grid">
+              <div class="slider-row">
+                <div class="slider-label">
+                  <label for="ctrl-fir-filter">FIR FILTER (TAPS=31)</label>
+                  <span id="val-fir-filter">BYPASS</span>
+                </div>
+                <select id="ctrl-fir-filter" class="dsp-select">
+                  <option value="none" selected>Bypass (None)</option>
+                  <option value="lpf">Windowed-Sinc LPF</option>
+                  <option value="bpf">Windowed-Sinc BPF</option>
+                </select>
+              </div>
+            </div>
+            <div class="dsp-compare-row">
+              <label class="compare-toggle">
+                <input type="checkbox" id="ctrl-dft-compare" />
+                <span>DFT Comparison Mode (O(N²) vs Radix-2 FFT)</span>
+              </label>
+              <span id="val-df" class="df-chip">Δf = 0.500 Hz</span>
             </div>
           </div>
         </section>
@@ -169,7 +243,8 @@
             <input
               type="text"
               id="terminal-input"
-              placeholder="Type 'help', 'tune 101.5', 'mod am', 'scan'..."
+              aria-label="RF terminal command input"
+              placeholder="Type 'help', 'tune 101.5', 'mod am', 'pause', 'scan'..."
               autocomplete="off"
             />
           </form>
@@ -178,6 +253,7 @@
     </main>
   </div>
 
+  <script src="dsp-engine.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

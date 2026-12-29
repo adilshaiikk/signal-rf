@@ -14,5 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - run: node --check dsp-engine.js
       - run: node --check app.js
       - run: node --test tests/smoke.test.mjs
